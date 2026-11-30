@@ -7,17 +7,22 @@ import { ThrustParticles } from "./ThrustParticles"
 import rocketUrl from "@assets/3d/simple_rocket.glb"
 import rocketTextureUrl from "@assets/3d/rocket_diffuse.png"
 
-// A loose, sweeping loop through the scene, pulled in much closer to the
-// camera than the planet's depth layer so the ship actually reads as a
-// ship and not a speck.
+// A loose, sweeping loop through the scene. Z stays within [1.4, 3.1] — in
+// front of the planet's own depth layer (its sphere caps out at ±1.15, see
+// Planet3D's RADIUS) but behind the spaceman (z 3.5) — so the depth-sorted
+// render order always reads content > spaceman > rocket > planet > stars,
+// never the planet layer swallowing the ship. X/Y are scaled down from the
+// original (further-back) loop to match: pulling the ship this much closer
+// to the camera shrinks the frustum's width at its depth, so the old wider
+// spread would swing off-screen for parts of the lap.
 const WAYPOINTS: [number, number, number][] = [
-  [-4, 1.8, -2],
-  [-1, 2.6, -4],
-  [2.5, 1.5, -2.5],
-  [4, -0.5, -4],
-  [2, -2.2, -1.5],
-  [-1.5, -1.8, -3],
-  [-4, 0, -2],
+  [-2.2, 0.99, 2.76],
+  [-0.55, 1.43, 1.4],
+  [1.38, 0.83, 2.42],
+  [2.2, -0.28, 1.4],
+  [1.1, -1.21, 3.1],
+  [-0.83, -0.99, 2.08],
+  [-2.2, 0, 2.76],
 ]
 
 // Seconds per lap — slow on purpose, so the loop shape never quite reads as
@@ -31,11 +36,15 @@ const CURVE = new CatmullRomCurve3(
   0.5,
 )
 
-const MODEL_SCALE = 0.075
+const MODEL_SCALE = 0.035
 // model's native long axis is Y (~8.7 units), nose at +Y — rotate that onto
 // local -Z so lookAt's forward convention points the nose along the curve
 const MODEL_ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0]
-const TAIL_OFFSET: [number, number, number] = [0, 0, 0.3]
+// ThrustParticles is a sibling of the scaled model group, not a child of it
+// (see the JSX below), so it doesn't auto-scale with MODEL_SCALE — this has
+// to track the model size by hand, at the same MODEL_SCALE/0.075 ratio the
+// original tail offset (0.3) was tuned at, or the flame drifts off the tail.
+const TAIL_OFFSET: [number, number, number] = [0, 0, 0.07]
 
 interface RocketProps {
   trailColor: string
@@ -61,14 +70,19 @@ export function Rocket({ trailColor }: RocketProps) {
   const lookTarget = useMemo(() => new Vector3(), [])
 
   useEffect(() => {
+    // drei's useTexture caches/shares this Texture instance by url, so it
+    // can't be mutated directly (also flagged by react-hooks/immutability
+    // as a hook-returned value) — clone it first, a plain object with no
+    // such restriction.
+    const tex = texture.clone()
     // the swatch is tiny (32x32, four flat color blocks) — nearest filtering
     // keeps each block a crisp flat color instead of bilinear-blurring them
     // together at the block edges
-    texture.magFilter = NearestFilter
-    texture.colorSpace = SRGBColorSpace
-    texture.needsUpdate = true
+    tex.magFilter = NearestFilter
+    tex.colorSpace = SRGBColorSpace
+    tex.needsUpdate = true
 
-    const material = new MeshStandardMaterial({ map: texture, roughness: 0.45, metalness: 0.2, side: DoubleSide })
+    const material = new MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.2, side: DoubleSide })
     scene.traverse((obj) => {
       const mesh = obj as Mesh
       if (mesh.isMesh) mesh.material = material

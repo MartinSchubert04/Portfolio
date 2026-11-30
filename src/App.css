@@ -1,17 +1,35 @@
 :root {
   --radius: 0.5rem;
+  --tw-text-opacity: 1;
+  --nav-space: 5rem;
+  font-size: 16px;
+}
 
-  --color-primary: rgb(255 255 227 / var(--tw-text-opacity));
-  --color-text-item: #e7d2f9;
-  --color-hover-button: #362843;
+/* Four retro-futuristic themes, cycled by the nav's theme button (see
+   Nav.component.tsx). --color-violet/--color-light-violet keep their
+   original names (most of the app's chrome already reads from them) but
+   now carry each theme's accent/secondary-accent pair rather than literal
+   violet — that's what lets one CSS-var swap retint buttons, links, icons,
+   and the 3D scene (planet/moons/starfield/rocket trail, via
+   useThemeColors.ts) all at once. Contribution-graph greens and toast
+   status colors are left alone everywhere — those are recognizable data/
+   status conventions, not brand chrome.
 
-  --color-background: hsl(0, 0%, 13%);
-  --color-background-item: #ab66fd;
-  --color-background-card: #06030a;
+   :root doubles as the default ("crt") theme so first paint (before the
+   nav's effect sets data-theme) never shows an unstyled flash. */
+:root,
+[data-theme="crt"] {
+  --color-primary: #f3ecff;
+  --color-text-item: #d9c7ff;
+  --color-hover-button: #241a35;
+
+  --color-background: #0a0710;
+  --color-background-item: #a374ff;
+  --color-background-card: #0d0815;
   --color-bg-social: rgb(255 255 227 / var(--tw-text-opacity));
-  --color-bg-tooltip: rgb(77, 47, 114);
+  --color-bg-tooltip: rgb(60, 40, 90);
 
-  --color-border: #909092;
+  --color-border: #8a7fa0;
   --color-border-shadow: #e7d2f9;
   --color-border-secondary: #362843;
 
@@ -19,60 +37,197 @@
   --color-violet: rgb(163 116 255 / var(--tw-text-opacity));
   --color-light-violet: rgb(231 210 249);
 
-  --color-nav-gradient: #06030a;
-
+  --color-nav-gradient: #0a0710;
   --color-navCareer-stick: rgb(163 116 255);
-
   --color-icon: rgb(163 116 255 / var(--tw-text-opacity));
+  --color-particles: #e7d2f9;
+
+  --font-heading: "Space Mono", monospace;
+  --font-body: "Manrope", monospace;
 
   --color-contribution-level0: #151b23;
   --color-contribution-level1: #033a16;
   --color-contribution-level2: #196c2e;
   --color-contribution-level3: #2ea043;
   --color-contribution-level4: #56d364;
-
-  --color-particles: #ffffe3;
-
-  --tw-text-opacity: 1;
-  --tw-text-opacity: 1;
-  --nav-space: 5rem;
-  font-size: 16px;
 }
 
-.light {
-  --color-primary: #3f3f46;
-  --color-text-item: #909092;
-  --color-hover-button: oklch(96.7% 0.001 286.375);
+[data-theme="amber"] {
+  --color-primary: #f5e9d0;
+  --color-text-item: #d8b978;
+  --color-hover-button: #2a2005;
 
-  --color-background: #fff;
-  --color-background-item: #5f5e5e;
-  --color-background-card: #cdcdcd4a;
-  --color-background-card-item: #71717a;
-  --color-bg-social: rgb(163, 163, 163, 0.5);
-  --color-bg-tooltip: rgb(228, 228, 228);
+  --color-background: #0c0c0c;
+  --color-background-item: #ffb000;
+  --color-background-card: #120d02;
+  --color-bg-social: rgb(245 233 208 / var(--tw-text-opacity));
+  --color-bg-tooltip: rgb(90, 63, 10);
 
-  --color-border: hsl(0, 0%, 60%);
-  --color-border-secondary: #e4e4e7;
+  --color-border: #7a5c1f;
+  --color-border-shadow: #ffb000;
+  --color-border-secondary: #4a3510;
 
-  --color-grey: hsl(0, 0%, 60%);
+  --color-grey: hsl(40, 10%, 55%);
+  --color-violet: rgb(255 176 0 / var(--tw-text-opacity));
+  --color-light-violet: rgb(255 214 130);
 
-  --color-light-violet: rgb(231 210 249);
-  --color-navCareer-stick: hsl(217.9 10.6% 64.9% / 0.4);
+  --color-nav-gradient: #0c0c0c;
+  --color-navCareer-stick: rgb(255 176 0);
+  --color-icon: rgb(255 176 0 / var(--tw-text-opacity));
+  --color-particles: #ffb000;
 
-  --color-contribution-level0: hsl(217.9 10.6% 64.9% / 0.1);
-  --color-contribution-level1: hsl(217.9 10.6% 64.9% / 0.2);
-  --color-contribution-level2: hsl(217.9 10.6% 64.9% / 0.4);
-  --color-contribution-level3: hsl(217.9 10.6% 64.9% / 0.6);
-  --color-contribution-level4: hsl(217.9 10.6% 64.9% / 0.8);
+  --font-heading: "IBM Plex Mono", monospace;
+  --font-body: "IBM Plex Mono", monospace;
 
-  --color-nav-gradient: #fff;
-  --color-nav-gradient: #fff;
+  --color-contribution-level0: #151b23;
+  --color-contribution-level1: #033a16;
+  --color-contribution-level2: #196c2e;
+  --color-contribution-level3: #2ea043;
+  --color-contribution-level4: #56d364;
+}
 
-  --color-particles: #3f3f46;
+[data-theme="synth"] {
+  --color-primary: #f3ecff;
+  --color-text-item: #c9b6ff;
+  --color-hover-button: #2a1550;
+
+  --color-background: #100826;
+  --color-background-item: #a374ff;
+  --color-background-card: #170b30;
+  --color-bg-social: rgb(243 236 255 / var(--tw-text-opacity));
+  --color-bg-tooltip: rgb(90, 30, 90);
+
+  --color-border: #7d3fae;
+  --color-border-shadow: #ff2e88;
+  --color-border-secondary: #3d1a66;
+
+  --color-grey: hsl(280, 10%, 60%);
+  --color-violet: rgb(255 46 136 / var(--tw-text-opacity));
+  --color-light-violet: rgb(0 229 255);
+
+  --color-nav-gradient: #100826;
+  --color-navCareer-stick: rgb(255 46 136);
+  --color-icon: rgb(255 46 136 / var(--tw-text-opacity));
+  --color-particles: #ff2e88;
+
+  --font-heading: "Orbitron", sans-serif;
+  --font-body: "Manrope", sans-serif;
+
+  --color-contribution-level0: #151b23;
+  --color-contribution-level1: #033a16;
+  --color-contribution-level2: #196c2e;
+  --color-contribution-level3: #2ea043;
+  --color-contribution-level4: #56d364;
+}
+
+[data-theme="phosphor"] {
+  /* VT323 reads noticeably smaller than other fonts at the same pixel size */
+  font-size: 17px;
+
+  --color-primary: #cdeecd;
+  --color-text-item: #7fd98f;
+  --color-hover-button: #0f2010;
+
+  --color-background: #050805;
+  --color-background-item: #33ff66;
+  --color-background-card: #081208;
+  --color-bg-social: rgb(205 238 205 / var(--tw-text-opacity));
+  --color-bg-tooltip: rgb(20, 60, 25);
+
+  --color-border: #2f6b3a;
+  --color-border-shadow: #33ff66;
+  --color-border-secondary: #163a1c;
+
+  --color-grey: hsl(120, 8%, 55%);
+  --color-violet: rgb(51 255 102 / var(--tw-text-opacity));
+  --color-light-violet: rgb(150 255 170);
+
+  --color-nav-gradient: #050805;
+  --color-navCareer-stick: rgb(51 255 102);
+  --color-icon: rgb(51 255 102 / var(--tw-text-opacity));
+  --color-particles: #33ff66;
+
+  --font-heading: "VT323", monospace;
+  --font-body: "Share Tech Mono", monospace;
+
+  --color-contribution-level0: #151b23;
+  --color-contribution-level1: #033a16;
+  --color-contribution-level2: #196c2e;
+  --color-contribution-level3: #2ea043;
+  --color-contribution-level4: #56d364;
+}
+
+[data-theme="station"] {
+  /* VT323 reads noticeably smaller than other fonts at the same pixel size */
+  font-size: 17px;
+
+  /* Amber/red mission-control palette (not the mint-primary one the Space-
+     station project actually uses) — mint is kept only as --color-text-item,
+     a small secondary-label accent (Project card tech-stack pills, Source/
+     Website links), not the dominant color. Paired with CrtOverlay
+     (src/components/CrtOverlay), which adds that project's scanline/
+     vignette/flicker layer only for this theme. */
+  --color-primary: #ffe9cc;
+  --color-text-item: #6fe6c0;
+  --color-hover-button: #2a1408;
+
+  --color-background: #070302;
+  --color-background-item: #ff8a3d;
+  --color-background-card: #0d0704;
+  --color-bg-social: rgb(255 233 204 / var(--tw-text-opacity));
+  --color-bg-tooltip: rgb(60, 30, 10);
+
+  --color-border: #cf7a35;
+  --color-border-shadow: #ff8a3d;
+  --color-border-secondary: #3a1f0d;
+
+  --color-grey: hsl(25, 15%, 55%);
+  --color-violet: rgb(255 138 61 / var(--tw-text-opacity));
+  --color-light-violet: rgb(255 90 60);
+
+  --color-nav-gradient: #070302;
+  --color-navCareer-stick: rgb(255 138 61);
+  --color-icon: rgb(255 138 61 / var(--tw-text-opacity));
+  --color-particles: #ff8a3d;
+
+  --font-heading: "VT323", monospace;
+  --font-body: "Share Tech Mono", monospace;
+
+  --color-contribution-level0: #151b23;
+  --color-contribution-level1: #033a16;
+  --color-contribution-level2: #196c2e;
+  --color-contribution-level3: #2ea043;
+  --color-contribution-level4: #56d364;
+}
+
+/* "Station" also gives every section-divider line and panel border in the
+   page (Header, CareerNav, Skills, Contributions, Project cards, Nav, the
+   Resume/social pill outlines) a faint phosphor-glow box-shadow, on top of
+   their already-theme-reactive border-image color — kept subtle (small
+   blur, low mix %) since a first pass at this read as too intense. Scoped
+   here instead of touching each component, since every one of these classes
+   is a plain marker class with no base CSS of its own to conflict with. */
+[data-theme="station"] .matsu_border_side,
+[data-theme="station"] .matsu_border_side_long {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--color-border-shadow) 18%, transparent);
+}
+
+[data-theme="station"] .mastsu_border_after::after {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--color-border-shadow) 30%, transparent);
+}
+
+[data-theme="station"] .nav-container {
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--color-border-shadow) 15%, transparent);
+}
+
+[data-theme="station"] .border-bline,
+[data-theme="station"] .card-border {
+  border-color: var(--color-border);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-border-shadow) 30%, transparent);
 }
 
 * {
-  font-family: "Manrope-Bold", sans-serif;
+  font-family: var(--font-heading), sans-serif;
   scrollbar-width: none;
 }
 
@@ -87,7 +242,7 @@ body {
 
 .text-violet-text {
   --tw-text-opacity: 1;
-  color: rgb(163 116 255 / var(--tw-text-opacity));
+  color: var(--color-violet);
 }
 
 .border-bline {
@@ -96,7 +251,7 @@ body {
 }
 
 .text-manrope {
-  font-family: "Manrope";
+  font-family: var(--font-body);
 }
 
 @media (max-width: 768px) {

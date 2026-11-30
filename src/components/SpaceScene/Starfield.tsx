@@ -4,6 +4,10 @@ import type { Points } from "three"
 
 const COUNT = 900
 const SPREAD = 30
+// Every other scene layer (spaceman, rocket, planet) sits at z >= -1.15 —
+// keeping stars at z <= -MIN_DEPTH guarantees the starfield always renders
+// as the furthest-back layer, never poking in front of the planet.
+const MIN_DEPTH = 2
 
 /**
  * A plain THREE.Points starfield (no custom shader). drei's <Stars> bakes in
@@ -25,7 +29,9 @@ function buildStarPositions(count: number, spread: number): Float32Array {
     const phi = Math.acos(2 * Math.random() - 1)
     arr[i * 3] = r * Math.sin(phi) * Math.cos(theta)
     arr[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
-    arr[i * 3 + 2] = r * Math.cos(phi)
+    // forced negative (mirrored, not resampled) so the depth distribution
+    // stays the same shape, just always behind everything else
+    arr[i * 3 + 2] = -Math.abs(r * Math.cos(phi)) - MIN_DEPTH
   }
   return arr
 }
@@ -40,7 +46,11 @@ export function Starfield({ color = "#ffffff" }: StarfieldProps) {
   const pointsRef = useRef<Points>(null)
 
   useFrame((_, delta) => {
-    if (pointsRef.current) pointsRef.current.rotation.y += delta * 0.006
+    // rotating around Z (the camera's view axis) instead of Y keeps every
+    // star's depth exactly where buildStarPositions put it — a Y-axis spin
+    // would eventually swing far-side stars around to the near side,
+    // breaking the "always behind everything" guarantee over time
+    if (pointsRef.current) pointsRef.current.rotation.z += delta * 0.006
   })
 
   return (

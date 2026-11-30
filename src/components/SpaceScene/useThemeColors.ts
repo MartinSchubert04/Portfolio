@@ -37,6 +37,11 @@ function readThemeColors() {
     backgroundItem,
     planetColor: darken(backgroundItem, 0.42),
     background: resolveColorVar("--color-background", "#212121"),
+    // "station" also runs a per-frame feDisplacementMap filter on this
+    // canvas (CrtOverlay's fisheye) — real GPU cost that scales with pixel
+    // count, so SpaceScene lowers the canvas's render resolution only for
+    // this theme to offset it (see the dpr prop there).
+    isStation: typeof document !== "undefined" && document.documentElement.dataset.theme === "station",
   }
 }
 
@@ -48,7 +53,7 @@ export function useThemeColors() {
     update()
 
     const observer = new MutationObserver(update)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
     return () => observer.disconnect()
   }, [])
 

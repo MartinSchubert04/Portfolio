@@ -18,12 +18,22 @@
 }
 
 .theme-button {
-  width: 3rem;
+  min-width: 3rem;
   height: 3rem;
+  gap: 0.35rem;
+  padding: 0 0.5rem;
 }
 .theme-button:hover,
 .speaker-button:hover {
   background-color: var(--color-hover-button);
+}
+
+.theme-label {
+  font-family: var(--font-heading), monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-violet);
 }
 
 .speaker-button {

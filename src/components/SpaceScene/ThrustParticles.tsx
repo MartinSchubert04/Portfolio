@@ -1,72 +1,49 @@
 import { useRef } from "react"
-import { useFrame } from "@react-three/fiber"
-import { Vector3 } from "three"
-import type { Mesh } from "three"
+import { Trail } from "@react-three/drei"
+import type { Group } from "three"
 
-const COUNT = 22
-const LIFETIME = 0.7
-const DRIFT_DISTANCE = 0.22
-const JITTER = 0.022
-
-// Generated once at module load, not during render (react-hooks' purity
-// rule flags Math.random() in render/useMemo) — only one ThrustParticles
-// instance exists in this scene, so a module-level seed array is fine.
-const INITIAL_AGES = Array.from({ length: COUNT }, () => Math.random() * LIFETIME)
+const TRAIL_WIDTH = 0.13
+const TRAIL_LENGTH = 3.5
+const TRAIL_DECAY = 3
 
 interface ThrustParticlesProps {
-  /** local-space point at the ship's tail the particles stream from */
+  /** local-space point at the ship's tail the trail streams from */
   tailOffset: [number, number, number]
   color: string
 }
 
 /**
- * A stream of small red dots spawning at the ship's tail and drifting
- * backward before recycling — cheap "thrust exhaust".
+ * Rocket exhaust: drei's <Trail> (a fading, tapered MeshLine ribbon that
+ * samples a target Object3D's recent world position every frame) attached
+ * to an invisible marker parked at the ship's tail, plus a small bright
+ * sprite at the nozzle for the "hot core" the ribbon alone doesn't sell.
  *
- * This is rendered as a *child of the ship's own group* (see Rocket.tsx),
- * so it already inherits the ship's position/rotation through the normal
- * scene graph — these particle meshes only ever need LOCAL coordinates.
- * The previous version converted the local offset to world space by hand
- * (`ship.localToWorld`) and then assigned that to `mesh.position`, which
- * is itself interpreted as local-to-parent — applying the ship's transform
- * twice, which is why particles ended up scattered far from the ship
- * instead of trailing behind it.
+ * Replaces an earlier hand-rolled swarm of 22 individually-animated
+ * spheres — a discrete dot cluster, not a continuous flame, and the thing
+ * this component exists to fix ("queda mal como esta"). Trail is already a
+ * dependency (@react-three/drei) and is purpose-built for exactly this:
+ * "attach it to any mesh and it gives it a beautiful trail."
+ *
+ * The marker is a child of the ship's own moving/rotating group (see
+ * Rocket.tsx), so its world position updates every frame just from normal
+ * scene-graph nesting — Trail reads that directly, no manual world-space
+ * math needed (the previous version's `ship.localToWorld` + assigning the
+ * result back to a local `position` was what scattered particles far from
+ * the ship: it applied the ship's transform twice).
  */
 export function ThrustParticles({ tailOffset, color }: ThrustParticlesProps) {
-  const meshRefs = useRef<(Mesh | null)[]>([])
-  const ages = useRef([...INITIAL_AGES])
-  const jitters = useRef(Array.from({ length: COUNT }, () => new Vector3()))
-  const tail = useRef(new Vector3(...tailOffset))
-
-  useFrame((_, delta) => {
-    const t0 = tail.current
-
-    for (let i = 0; i < COUNT; i++) {
-      const mesh = meshRefs.current[i]
-      if (!mesh) continue
-
-      ages.current[i] += delta
-      if (ages.current[i] > LIFETIME) {
-        ages.current[i] = 0
-        jitters.current[i].set((Math.random() - 0.5) * JITTER, (Math.random() - 0.5) * JITTER, 0)
-      }
-      const age = ages.current[i] / LIFETIME
-      const j = jitters.current[i]
-
-      mesh.position.set(t0.x + j.x, t0.y + j.y, t0.z + age * DRIFT_DISTANCE)
-      const fade = 1 - age
-      mesh.scale.setScalar(0.4 + fade * 0.6)
-    }
-  })
+  // non-null assertion: drei's Trail types `target` as RefObject<Object3D>
+  // (non-nullable), even though refs are always null before mount
+  const tailRef = useRef<Group>(null!)
 
   return (
-    <group>
-      {Array.from({ length: COUNT }, (_, i) => (
-        <mesh key={i} ref={(el) => { meshRefs.current[i] = el }} frustumCulled={false}>
-          <sphereGeometry args={[0.045, 6, 6]} />
-          <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} toneMapped={false} />
-        </mesh>
-      ))}
-    </group>
+    <>
+      <group ref={tailRef} position={tailOffset} />
+      <Trail target={tailRef} width={TRAIL_WIDTH} length={TRAIL_LENGTH} decay={TRAIL_DECAY} color={color} attenuation={(t) => t * t} />
+      <mesh position={tailOffset} frustumCulled={false}>
+        <sphereGeometry args={[0.032, 8, 8]} />
+        <meshBasicMaterial color={color} transparent opacity={0.9} toneMapped={false} depthWrite={false} />
+      </mesh>
+    </>
   )
 }

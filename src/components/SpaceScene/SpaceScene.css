@@ -12,6 +12,14 @@
   display: block;
 }
 
+/* Real pixel-level fisheye bulge (see the SVG filter defined in
+   CrtOverlay.component.tsx), applied only to this non-interactive canvas —
+   never to real page content, since a CSS filter warps what's drawn but not
+   where clicks actually land. */
+[data-theme="station"] .space-scene canvas {
+  filter: url(#station-fisheye);
+}
+
 @media (max-width: 640px) {
   .space-scene {
     opacity: 0.55;

@@ -34,8 +34,10 @@ button:hover {
   background-color: var(--color-background);
 }
 
-.moon-icon {
+.theme-icon {
   height: 1.6rem;
+  width: 1.6rem;
+  color: var(--color-violet);
 }
 
 .speaker-icon {

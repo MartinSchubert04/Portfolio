@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import { useAnimations, useGLTF } from "@react-three/drei"
-import { LoopRepeat } from "three"
-import type { Group } from "three"
+import { LoopRepeat, MeshStandardMaterial } from "three"
+import type { Group, Mesh, MeshBasicMaterial } from "three"
 import spacemanUrl from "@assets/3d/spaceman.glb"
 
 interface SpacemanProps {
@@ -11,6 +11,13 @@ interface SpacemanProps {
   z: number
   scale: number
 }
+
+// THREE layer the spaceman's meshes opt into, on top of the default layer 0
+// every object/light starts on. SpaceScene.component.tsx's key light is
+// restricted to only this layer, so it lights the spaceman without also
+// hitting the rocket/planet/moons, which stayed layer-0-only and would
+// otherwise pick it up too (lights affect anything sharing any layer).
+export const SPACEMAN_LIGHT_LAYER = 1
 
 /**
  * Floating astronaut near the camera, off to the left, in its original
@@ -28,6 +35,27 @@ export function Spaceman({ x, y, z, scale }: SpacemanProps) {
   const effScale = narrow ? scale * 0.55 : scale
   const effX = narrow ? -1.1 : x
   const effY = narrow ? y + 0.7 : y
+
+  useEffect(() => {
+    // The glTF's single material is flagged KHR_materials_unlit, so three.js
+    // loads it as MeshBasicMaterial — it ignores every light in the scene
+    // entirely (by the asset's own design, not a loader limitation), which
+    // is why the directional key light did nothing to it. Swapping to a lit
+    // material that reuses the exact same baseColor texture keeps the
+    // "original colors" (the map, untouched) while letting the mesh's real
+    // normals catch light/shadow from the scene's lights.
+    const material = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 })
+    scene.traverse((obj) => {
+      const mesh = obj as Mesh
+      if (!mesh.isMesh) return
+      const prevMaterial = mesh.material as MeshBasicMaterial
+      material.map = prevMaterial.map
+      mesh.material = material
+      // enable (not set) — keeps layer 0 too, so the existing ambient/point
+      // lights (which never moved off layer 0) still reach the spaceman
+      mesh.layers.enable(SPACEMAN_LIGHT_LAYER)
+    })
+  }, [scene])
 
   useEffect(() => {
     const idle = actions.Idle

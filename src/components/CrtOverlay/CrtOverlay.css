@@ -1,0 +1,312 @@
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10500;
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-theme="station"] .crt-overlay {
+  opacity: 1;
+}
+
+/* Animations keep ticking even while hidden (opacity:0 on every other
+   theme) unless explicitly paused — cheap individually, but no reason to
+   spend the cycles when nothing is visible. */
+.crt-overlay-noise,
+.crt-overlay-flicker,
+.crt-overlay-glitch,
+.crt-telemetry-dot {
+  animation-play-state: paused;
+}
+
+[data-theme="station"] .crt-overlay-noise,
+[data-theme="station"] .crt-overlay-flicker,
+[data-theme="station"] .crt-overlay-glitch,
+[data-theme="station"] .crt-telemetry-dot {
+  animation-play-state: running;
+}
+
+/* No mix-blend-mode here on purpose: this sits above the constantly-
+   redrawing SpaceScene canvas (60fps WebGL), and any blend-mode layer
+   above changing content forces the browser to recompute that blend
+   EVERY frame the canvas repaints — a real, continuous cost, not a
+   one-time paint, confirmed as one of the bigger contributors to this
+   theme feeling laggy. Plain rgba alpha reads almost identically for a
+   subtle scanline darkening and lets the GPU composite it with a cheap
+   native over-blend instead. */
+.crt-overlay-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.22) 1px, transparent 2px);
+  background-size: 100% 3px;
+}
+
+/* Animated static grain — an SVG feTurbulence tile, nudged a few percent
+   each frame-step so it reads as analog noise rather than a fixed texture.
+   Same reasoning as the scanlines above: no mix-blend-mode, since this
+   also sits above the animating canvas. */
+.crt-overlay-noise {
+  position: absolute;
+  inset: -10%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  animation: crt-noise-shift 0.5s steps(3) infinite;
+  will-change: transform;
+}
+
+@keyframes crt-noise-shift {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-1.5%, 1%);
+  }
+  66% {
+    transform: translate(1%, -1.5%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Soft light sheen near the top-left, like glass catching ambient light —
+   paired with the bezel below to sell "curved tube", not flat panel. */
+.crt-overlay-glass {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 35% at 28% 12%, rgba(255, 255, 255, 0.06), transparent 60%);
+}
+
+/* A fixed 220px blur used to read as a bold vignette on a laptop screen and
+   as nothing at all on a large desktop monitor — vmin scales the darkening
+   with the viewport instead of a raw pixel count, so it stays noticeable at
+   any size. The radial-gradient layer adds the actual curved-tube shape (an
+   ellipse, not a plain rectangle fade) while keeping the center ~55% fully
+   clear so real text never sits under darkened glass. */
+.crt-overlay-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%);
+  box-shadow: inset 0 0 13vmin rgba(0, 0, 0, 0.75);
+}
+
+/* Rounds the viewport's corners off with solid black, like an old CRT's
+   screen never quite reaching the edges of its bezel. Four small filled
+   quarter-circles (one per corner) instead of the more obvious trick — a
+   single full-viewport box with border-radius plus a `100vmax` box-shadow
+   spread to paint everything outside it — because that spread is
+   surprisingly expensive to rasterize every frame at that size; these are
+   just plain small shapes. vmin-based so the curve reads the same on a
+   phone and on an ultrawide monitor instead of shrinking to an
+   unnoticeable sliver on large screens. */
+.crt-bezel-corner {
+  position: absolute;
+  width: clamp(28px, 7vmin, 140px);
+  height: clamp(28px, 7vmin, 140px);
+  background: #000;
+}
+
+.crt-bezel-corner-tl {
+  top: 0;
+  left: 0;
+  border-bottom-right-radius: 100%;
+}
+
+.crt-bezel-corner-tr {
+  top: 0;
+  right: 0;
+  border-bottom-left-radius: 100%;
+}
+
+.crt-bezel-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-top-right-radius: 100%;
+}
+
+.crt-bezel-corner-br {
+  bottom: 0;
+  right: 0;
+  border-top-left-radius: 100%;
+}
+
+.crt-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--color-border-shadow);
+  opacity: 0.75;
+  filter: drop-shadow(0 0 4px var(--color-border-shadow));
+}
+
+.crt-corner-tl {
+  top: 14px;
+  left: 14px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.crt-corner-tr {
+  top: 14px;
+  right: 14px;
+  border-left: none;
+  border-bottom: none;
+}
+
+.crt-corner-bl {
+  bottom: 14px;
+  left: 14px;
+  border-right: none;
+  border-top: none;
+}
+
+.crt-corner-br {
+  bottom: 14px;
+  right: 14px;
+  border-left: none;
+  border-top: none;
+}
+
+.crt-overlay-flicker {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  animation: crt-flicker 6s infinite;
+  will-change: opacity;
+}
+
+@keyframes crt-flicker {
+  0%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  97% {
+    opacity: 0.12;
+  }
+  98% {
+    opacity: 0.03;
+  }
+  99% {
+    opacity: 0.09;
+  }
+}
+
+/* Two brief "tracking glitch" bars — a thin colored band that jumps to a
+   new position with a slight horizontal jitter, like a dropped analog
+   signal frame, then vanishes for several seconds. Screen-blended (only
+   while actually visible, a few hundred ms every several seconds, so unlike
+   the always-on scanlines/noise above this blend cost is intermittent, not
+   continuous) so it never obscures real text underneath, just tints it
+   briefly.
+   Position is animated via `transform: translate()` only, not `top` — `top`
+   is a layout property (triggers reflow on every keyframe step); `vh`-based
+   translateY gets the same jump-to-a-new-spot look from a static `top: 0`
+   through a purely compositor-side transform instead. */
+.crt-overlay-glitch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.crt-overlay-glitch-a {
+  background: rgba(255, 138, 61, 0.4);
+  animation: crt-glitch-a 9s infinite;
+}
+
+.crt-overlay-glitch-b {
+  background: rgba(255, 90, 60, 0.35);
+  animation: crt-glitch-b 13s infinite;
+  animation-delay: 3s;
+}
+
+@keyframes crt-glitch-a {
+  0%,
+  91%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 20vh);
+  }
+  91.5% {
+    opacity: 0.7;
+    transform: translate(-8px, 34vh);
+  }
+  92% {
+    opacity: 0.4;
+    transform: translate(10px, 62vh);
+  }
+  92.5% {
+    opacity: 0.55;
+    transform: translate(-5px, 12vh);
+  }
+  93% {
+    opacity: 0;
+  }
+}
+
+@keyframes crt-glitch-b {
+  0%,
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 70vh);
+  }
+  94.5% {
+    opacity: 0.6;
+    transform: translate(9px, 45vh);
+  }
+  95% {
+    opacity: 0.35;
+    transform: translate(-7px, 80vh);
+  }
+  95.5% {
+    opacity: 0;
+  }
+}
+
+.crt-telemetry {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-border-shadow);
+  text-shadow: 0 0 6px var(--color-border-shadow);
+  opacity: 0.8;
+}
+
+.crt-telemetry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: crt-blink 1.4s steps(1) infinite;
+  will-change: opacity;
+}
+
+@keyframes crt-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (max-width: 640px) {
+  .crt-overlay-scanlines {
+    background-size: 100% 4px;
+  }
+
+  .crt-telemetry {
+    font-size: 10px;
+  }
+}

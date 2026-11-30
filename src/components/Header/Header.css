@@ -1,3 +1,43 @@
+/* Gives the header real 3D depth for "station" instead of the SVG
+   feDisplacementMap warp used on the 3D canvas (see CrtOverlay's filters).
+   That filter kept producing edge artifacts on this bounded, real-content
+   box no matter how it was tuned — feDisplacementMap can push pixels past
+   an element's own rendered bounds, and any padding/scale/region fix for
+   one screen size reopens the same bug at another (the header's height
+   changes with viewport width, so a fixed pixel-based fix doesn't hold).
+   `transform` doesn't have that failure mode at all: the browser moves an
+   element's hit-testing bounds together with its visual ones for CSS
+   transforms (unlike `filter`, which only ever affects painted pixels), so
+   there's no click-target risk to verify here and no per-viewport tuning
+   needed — rotateX(deg) is exact at any size. Less "lens bulge" than the
+   canvas's warp, more "panel tilted back like part of the console," but
+   paired with the same rounded corners + inset shadow language as
+   CrtOverlay's bezel/vignette, it reads as the same object.
+
+   `perspective` lives on .header-tilt-stage, a wrapper around JUST this
+   header (see Header.component.tsx) — not on the shared `.main-content`
+   column that also holds Career/Skills/Projects/Contributions. `perspective`
+   without an explicit `perspective-origin` centers that origin on the
+   ELEMENT IT'S SET ON: on `.main-content` (thousands of px tall), that
+   center sat far below the header, deep in the Skills/Projects section —
+   the header was rendering as if viewed from a camera positioned way off
+   to the side, so the tilt looked strong and lopsided near the top (the
+   PolygonMask/bear) and barely present near the bottom (the actual
+   Martin Schubert/socials/Resume content) instead of a symmetric tilt
+   centered on the header itself. */
+[data-theme="station"] .header-tilt-stage {
+  perspective: 650px;
+}
+
+[data-theme="station"] .header-fisheye-scope {
+  transform: rotateX(9deg);
+  transform-origin: 50% 0%;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 54px rgba(0, 0, 0, 0.6),
+    0 32px 42px rgba(0, 0, 0, 0.45);
+}
+
 .button-animation:hover svg {
   animation: bounce 1s infinite;
 }
