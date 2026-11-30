@@ -444,6 +444,27 @@
   .develop[data-developed="true"] .develop-color {
     opacity: 1;
   }
+
+  /* On phones a project plate would show a crop of its middle. It is a 320x200 drawing doubled, so
+     below 640px it goes back to 320x200: exactly half, still whole pixels, and the whole screenshot */
+  .plate-project {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 639px) {
+    .plate-project img {
+      position: absolute;
+      inset: 0;
+      width: 320px;
+      height: 200px;
+      margin: auto;
+      object-fit: fill;
+    }
+
+    .plate-project img:not(.develop-color) {
+      image-rendering: pixelated;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

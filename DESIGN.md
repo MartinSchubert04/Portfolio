@@ -118,6 +118,10 @@ Skills. Dark clay, 40px tall, padding 8px 16px. Hover turns the text amber. Each
 ### Plates (`.plate-frame`)
 - Artwork is a pre-dithered PNG shown at natural size (`object-fit: none`) and cropped by the frame.
   Never scale a dithered image; resize the frame instead.
+- The one exception is a project screenshot in a frame narrower than 640px (phones). Its plate is a
+  320x200 drawing doubled with a point filter, so it is shown at exactly half size, 320x200, with
+  `image-rendering: pixelated`: every pixel of the dither is still a whole pixel and the whole
+  screenshot fits, instead of a crop of its middle.
 - On load and on change the plate prints in from the top: a cover slides down in `steps(20)`, 900ms.
 - Caption below, outside the image: `Artist, Title (year)` in dim. No labels over the artwork.
 - The Skills plate (`.plate-hands`) is the one plate that moves with the scroll: it is drawn twice,
@@ -140,10 +144,12 @@ word:`), reply below in dim inside an `aria-live` region. Focus turns both frame
 5x5 mirrored identicon, 12px cells, amber, inside a 2px amber frame. Seeded by the latest commit SHA.
 
 ### Contribution calendar
-Spans the full width of its container. A cell is a 4x4 grid of whole pixels, so it is 12, 16 or 20px
-(20px on desktop); the leftover width goes into the gaps. If 12px cells do not fit, it stays at 16px
-and scrolls. Intensity is dither density, not shade: level 0 is plain `clay`, levels 1 to 3 ink 25,
-50 and 75% of the cell's pixels in amber, level 4 is solid amber.
+Spans the full width of its container. A cell is 12, 16 or 20px (20px on desktop); the leftover
+width goes into the gaps. If 12px cells do not fit, it stays at 16px and scrolls. Intensity is dither
+density, not shade, drawn with the same 2px pixel as the plates: level 0 is plain `clay`, levels 1 to
+3 ink 25, 50 and 75% of the cell's pixels in amber with a 4x4 ordered (Bayer) dither, so they read as
+sparse dots, a checkerboard and dense dots; level 4 is solid amber. (Before: 4x4 pixels per cell,
+too coarse: the patterns read as glyphs.)
 
 ### Section break (`.dither-band`)
 A 12px band of `umber` dither thinning downwards, full width, above each section after the hero.

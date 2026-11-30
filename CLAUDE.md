@@ -76,6 +76,7 @@ Reglas de las skills que este proyecto incumple a propósito. No "corregirlas" s
 - Nada de em-dash ni en-dash en texto visible. Tres puntos como `…`. Comillas tipográficas.
 - Fechas y números con `Intl.*`, nunca formateados a mano.
 - Las imágenes tramadas se muestran a tamaño natural (`object-fit: none`) y el marco las recorta. No escalarlas.
+  Única excepción: las capturas de proyectos en marcos de menos de 640px van a la mitad exacta (ver `DESIGN.md` §4 Plates).
 - Solo se anima `transform` y `opacity`, siempre dentro de `@media (prefers-reduced-motion: no-preference)`.
 
 ## Principios de trabajo

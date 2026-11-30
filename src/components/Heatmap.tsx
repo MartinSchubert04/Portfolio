@@ -18,8 +18,8 @@ export function describeDay(day: ContributionDay): string {
 }
 
 /**
- * Fits the calendar to the available width. A cell is a 4x4 grid of whole pixels, so it only comes
- * in 12, 16 or 20px; the leftover width goes into the gaps, which is why the pitch is fractional.
+ * Fits the calendar to the available width. A cell only comes in 12, 16 or 20px, so its dither tiles
+ * whole; the leftover width goes into the gaps, which is why the pitch is fractional.
  */
 function fit(available: number, weeks: number): { cell: number; pitch: number } {
   if (weeks < 2) return SCROLLING
@@ -29,42 +29,39 @@ function fit(available: number, weeks: number): { cell: number; pitch: number } 
   return { cell, pitch: (available - LEFT - cell) / (weeks - 1) }
 }
 
-// Intensity is drawn as dither density instead of as five shades: 0, 25, 50, 75 and 100% ink.
-// Which pixels of each 2x2 block are inked, per level:
-const INKED: Record<number, [number, number][]> = {
-  0: [],
-  1: [[0, 0]],
-  2: [
-    [0, 0],
-    [1, 1],
-  ],
-  3: [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-  ],
+// Intensity is drawn as dither density instead of as five shades: 0, 25, 50, 75 and 100% ink, with the
+// same 2px pixel as the plates. A 4x4 Bayer matrix orders the pixels, so 25% is sparse dots, 50% a
+// checkerboard and 75% dense dots
+const PIXEL = 2
+const BAYER = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+]
+
+function inkedPixels(level: number, cell: number): [number, number][] {
+  const side = cell / PIXEL
+  const pixels: [number, number][] = []
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      if (BAYER[y % 4][x % 4] < level * 4) pixels.push([x, y])
+    }
+  }
+  return pixels
 }
 
 function CellStamps({ cell }: { cell: number }) {
-  const pixel = cell / 4
   return (
     <defs>
       {LEVELS.map((level) => (
         <g key={level} id={`day-${level}`}>
           <rect width={cell} height={cell} className={level === 4 ? "fill-amber" : "fill-clay"} />
-          {level < 4 &&
-            Array.from({ length: 4 }, (_, block) =>
-              INKED[level].map(([x, y]) => (
-                <rect
-                  key={`${block}-${x}-${y}`}
-                  x={((block % 2) * 2 + x) * pixel}
-                  y={(Math.floor(block / 2) * 2 + y) * pixel}
-                  width={pixel}
-                  height={pixel}
-                  className="fill-amber"
-                />
-              )),
-            )}
+          {level > 0 &&
+            level < 4 &&
+            inkedPixels(level, cell).map(([x, y]) => (
+              <rect key={`${x}-${y}`} x={x * PIXEL} y={y * PIXEL} width={PIXEL} height={PIXEL} className="fill-amber" />
+            ))}
         </g>
       ))}
     </defs>
