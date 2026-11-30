@@ -18,8 +18,8 @@ export function describeDay(day: ContributionDay): string {
 }
 
 /**
- * Fits the calendar to the available width. A cell only comes in 12, 16 or 20px, so its dither tiles
- * whole; the leftover width goes into the gaps, which is why the pitch is fractional.
+ * Fits the calendar to the available width. A cell only comes in 12, 16 or 20px, a whole number of
+ * dither pixels; the leftover width goes into the gaps, which is why the pitch is fractional.
  */
 function fit(available: number, weeks: number): { cell: number; pitch: number } {
   if (weeks < 2) return SCROLLING
@@ -29,43 +29,65 @@ function fit(available: number, weeks: number): { cell: number; pitch: number } 
   return { cell, pitch: (available - LEFT - cell) / (weeks - 1) }
 }
 
-// Intensity is drawn as dither density instead of as five shades: 0, 25, 50, 75 and 100% ink, with the
-// same 2px pixel as the plates. A 4x4 Bayer matrix orders the pixels, so 25% is sparse dots, 50% a
-// checkerboard and 75% dense dots
+// Intensity is drawn as dither density instead of as five shades, with the same 2px pixel and the same
+// Floyd-Steinberg dither as the plates. Each cell is a noisy gradient, so the dots scatter and clump
+// like an engraving instead of repeating a pattern
 const PIXEL = 2
-const BAYER = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-]
+const DENSITY = [0, 0.22, 0.45, 0.7, 0.9]
+// How much a cell's density varies from its level, how hard it leans towards one side, and the grain
+const JITTER = 0.08
+const LEAN = 0.7
+const GRAIN = 0.35
 
-function inkedPixels(level: number, cell: number): [number, number][] {
-  const side = cell / PIXEL
-  const pixels: [number, number][] = []
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      if (BAYER[y % 4][x % 4] < level * 4) pixels.push([x, y])
-    }
+/** Seeded generator (FNV-1a for the seed, mulberry32 for the numbers): a day always draws the same. */
+function seededRandom(seed: string): () => number {
+  let state = 2166136261
+  for (let i = 0; i < seed.length; i++) state = Math.imul(state ^ seed.charCodeAt(i), 16777619)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), state | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-  return pixels
 }
 
-function CellStamps({ cell }: { cell: number }) {
-  return (
-    <defs>
-      {LEVELS.map((level) => (
-        <g key={level} id={`day-${level}`}>
-          <rect width={cell} height={cell} className={level === 4 ? "fill-amber" : "fill-clay"} />
-          {level > 0 &&
-            level < 4 &&
-            inkedPixels(level, cell).map(([x, y]) => (
-              <rect key={`${x}-${y}`} x={x * PIXEL} y={y * PIXEL} width={PIXEL} height={PIXEL} className="fill-amber" />
-            ))}
-        </g>
-      ))}
-    </defs>
-  )
+/** The inked pixels of one cell as a single SVG path, relative to the cell's corner. */
+function inkPath(level: number, cell: number, seed: string): string {
+  if (level === 0) return ""
+  const random = seededRandom(seed)
+  const density = DENSITY[level] + (random() - 0.5) * 2 * JITTER
+  const angle = random() * 2 * Math.PI
+  const side = cell / PIXEL
+  const tone = new Float32Array(side * side)
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      // -1 on the light side of the cell, +1 on the dark one
+      const along = ((x + 0.5) / side - 0.5) * 2 * Math.cos(angle) + ((y + 0.5) / side - 0.5) * 2 * Math.sin(angle)
+      tone[y * side + x] = density * (1 + LEAN * along * 0.5) + (random() - 0.5) * GRAIN
+    }
+  }
+  // Floyd-Steinberg, serpentine so the error does not drift in one direction
+  let path = ""
+  for (let y = 0; y < side; y++) {
+    const step = y % 2 === 0 ? 1 : -1
+    for (let i = 0; i < side; i++) {
+      const x = step === 1 ? i : side - 1 - i
+      const old = tone[y * side + x]
+      const inked = old >= 0.5
+      if (inked) path += `M${x * PIXEL} ${y * PIXEL}h${PIXEL}v${PIXEL}h-${PIXEL}z`
+      const error = old - (inked ? 1 : 0)
+      const spread = (dx: number, dy: number, weight: number) => {
+        const nx = x + dx * step
+        const ny = y + dy
+        if (nx >= 0 && nx < side && ny < side) tone[ny * side + nx] += error * weight
+      }
+      spread(1, 0, 7 / 16)
+      spread(-1, 1, 3 / 16)
+      spread(0, 1, 5 / 16)
+      spread(1, 1, 1 / 16)
+    }
+  }
+  return path
 }
 
 export function Heatmap({ days, total }: { days: ContributionDay[]; total: number }) {
@@ -92,6 +114,8 @@ export function Heatmap({ days, total }: { days: ContributionDay[]; total: numbe
   const rowY = (weekday: number) => TOP + weekday * rowPitch
   const width = columnX(weeks - 1) + cell
   const height = TOP + 6 * rowPitch + cell
+  const ink = useMemo(() => cells.map((day) => inkPath(day.level, cell, day.date)), [cells, cell])
+  const legendInk = useMemo(() => LEVELS.map((level) => inkPath(level, cell, `legend-${level}`)), [cell])
 
   // When it scrolls, the newest weeks are on the right: start there
   useLayoutEffect(() => {
@@ -124,7 +148,6 @@ export function Heatmap({ days, total }: { days: ContributionDay[]; total: numbe
           onPointerLeave={() => setHoveredIndex(null)}
           className="block"
         >
-          <CellStamps cell={cell} />
           <g className="fill-dim" fontSize="16">
             {labels.map(({ week, label }) => (
               <text key={`${week}-${label}`} x={columnX(week)} y={14}>
@@ -138,9 +161,12 @@ export function Heatmap({ days, total }: { days: ContributionDay[]; total: numbe
             ))}
           </g>
           {cells.map((day, index) => (
-            <use key={day.date} href={`#day-${day.level}`} data-index={index} x={columnX(day.week)} y={rowY(day.weekday)}>
-              <title>{describeDay(day)}</title>
-            </use>
+            <g key={day.date} transform={`translate(${columnX(day.week)} ${rowY(day.weekday)})`}>
+              <rect width={cell} height={cell} data-index={index} className="fill-clay">
+                <title>{describeDay(day)}</title>
+              </rect>
+              {ink[index] && <path d={ink[index]} className="pointer-events-none fill-amber" />}
+            </g>
           ))}
           {hovered && (
             <rect
@@ -164,7 +190,10 @@ export function Heatmap({ days, total }: { days: ContributionDay[]; total: numbe
           Less
           <svg width={LEVELS.length * (cell + 4) - 4} height={cell} shapeRendering="crispEdges" aria-hidden="true">
             {LEVELS.map((level) => (
-              <use key={level} href={`#day-${level}`} x={level * (cell + 4)} />
+              <g key={level} transform={`translate(${level * (cell + 4)} 0)`}>
+                <rect width={cell} height={cell} className="fill-clay" />
+                {legendInk[level] && <path d={legendInk[level]} className="fill-amber" />}
+              </g>
             ))}
           </svg>
           More

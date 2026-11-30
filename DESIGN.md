@@ -146,10 +146,11 @@ word:`), reply below in dim inside an `aria-live` region. Focus turns both frame
 ### Contribution calendar
 Spans the full width of its container. A cell is 12, 16 or 20px (20px on desktop); the leftover
 width goes into the gaps. If 12px cells do not fit, it stays at 16px and scrolls. Intensity is dither
-density, not shade, drawn with the same 2px pixel as the plates: level 0 is plain `clay`, levels 1 to
-3 ink 25, 50 and 75% of the cell's pixels in amber with a 4x4 ordered (Bayer) dither, so they read as
-sparse dots, a checkerboard and dense dots; level 4 is solid amber. (Before: 4x4 pixels per cell,
-too coarse: the patterns read as glyphs.)
+density, not shade, drawn with the same 2px pixel as the plates and scattered like them: level 0 is
+plain `clay`; levels 1 to 4 ink about 22, 45, 70 and 90% of the cell's pixels in amber, at random.
+Each cell varies its density a little and leans it towards one side, so the dots clump and shade
+like the engravings instead of repeating a pattern. The randomness is seeded by the date, so a day
+always draws the same. (Before: a 4x4 grid per cell, then a Bayer matrix; both read as patterns.)
 
 ### Section break (`.dither-band`)
 A 12px band of `umber` dither thinning downwards, full width, above each section after the hero.
