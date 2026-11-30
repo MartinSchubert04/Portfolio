@@ -2,10 +2,12 @@ import algoQuePedirColor from "@/assets/projects/algoQuePedir-color.webp"
 import algoQuePedirDither from "@/assets/projects/algoQuePedir-dither.png"
 import booklibreColor from "@/assets/projects/booklibre-color.webp"
 import booklibreDither from "@/assets/projects/booklibre-dither.png"
-import nnColor from "@/assets/projects/nn-color.webp"
-import nnDither from "@/assets/projects/nn-dither.png"
-import pongColor from "@/assets/projects/pong-color.webp"
-import pongDither from "@/assets/projects/pong-dither.png"
+import ethereonColor from "@/assets/projects/ethereon-color.webp"
+import ethereonDither from "@/assets/projects/ethereon-dither.png"
+import gymtrackColor from "@/assets/projects/gymtrack-color.webp"
+import gymtrackDither from "@/assets/projects/gymtrack-dither.png"
+import hazeColor from "@/assets/projects/haze-color.webp"
+import hazeDither from "@/assets/projects/haze-dither.png"
 import signpointColor from "@/assets/projects/signpoint-color.webp"
 import signpointDither from "@/assets/projects/signpoint-dither.png"
 import spaceStationColor from "@/assets/projects/space-station-color.webp"
@@ -24,6 +26,36 @@ export interface Project {
 
 // Screenshots are 640x400: a two-color plate and the original, cropped identically.
 export const projects: Project[] = [
+  {
+    id: "ethereon",
+    name: "Ethereon",
+    description:
+      "SSH manager for Windows with an encrypted vault, a built-in terminal and a serial console. Its MCP server lets Claude Code run commands on the hosts without ever seeing a credential.",
+    stack: ["Rust", "Tauri", "Svelte", "TypeScript", "MCP"],
+    sourceLink: "https://github.com/MartinSchubert04/Ethereon",
+    dither: ethereonDither,
+    color: ethereonColor,
+  },
+  {
+    id: "haze",
+    name: "Haze",
+    description:
+      "Lightweight music player for Windows and Android. Local library, YouTube streaming and downloads, and playlists synced with a home server.",
+    stack: ["Rust", "Tauri", "Svelte", "TypeScript", "Kotlin"],
+    sourceLink: "https://github.com/MartinSchubert04/Haze",
+    dither: hazeDither,
+    color: hazeColor,
+  },
+  {
+    id: "gymtrack",
+    name: "GymTrack",
+    description:
+      "Offline workout log for the phone. Sets written like a note, progress charts, rep records and exercise recommendations. Android app and installable PWA.",
+    stack: ["Svelte", "TypeScript", "Tauri", "PWA"],
+    sourceLink: "https://github.com/MartinSchubert04/GymTrack",
+    dither: gymtrackDither,
+    color: gymtrackColor,
+  },
   {
     id: "space-station",
     name: "Space Station",
@@ -62,24 +94,6 @@ export const projects: Project[] = [
     sourceLink: "https://github.com/MartinSchubert04/Signpoint",
     dither: signpointDither,
     color: signpointColor,
-  },
-  {
-    id: "neural-network",
-    name: "Neural Network",
-    description: "Multiclass neural network written in C++, with an interactive UI to draw digits and watch it predict.",
-    stack: ["C++"],
-    sourceLink: "https://github.com/MartinSchubert04/NN",
-    dither: nnDither,
-    color: nnColor,
-  },
-  {
-    id: "mobile-pong",
-    name: "Mobile Pong",
-    description: "Mobile game made in C++.",
-    stack: ["C++", "Android Studio"],
-    sourceLink: "https://github.com/MartinSchubert04/Pong",
-    dither: pongDither,
-    color: pongColor,
   },
 ]
 

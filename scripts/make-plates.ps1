@@ -11,7 +11,10 @@ param(
     # Grabados de linea que quedan mejor con corte duro que con tramado
     [string[]]$Hard = @('dore-satan-despair', 'dore-satan-falls', 'dore-satan-profile'),
     # Imagenes de fondo claro que se invierten para que el fondo se funda con la pagina
-    [string[]]$Negate = @('michelangelo-adam-hands')
+    [string[]]$Negate = @('michelangelo-adam-hands'),
+    # Capturas con negro puro: el resize deja valores negativos en los bordes y -auto-level toma
+    # ese minimo, asi que el fondo de la app sale tramado. -clamp los corta antes de nivelar
+    [string[]]$Clamp = @('haze', 'gymtrack')
 )
 $ErrorActionPreference = 'Stop'
 $plates = Join-Path $Out 'plates'; $projects = Join-Path $Out 'projects'
@@ -49,6 +52,7 @@ Convert-Plate (Join-Path $Art 'plates\michelangelo-adam-hands.jpg') (Join-Path $
 Get-ChildItem (Join-Path $Art 'screens') -File | ForEach-Object {
     $gravity = if ($_.BaseName -eq 'pong') { 'center' } else { 'north' }
     $crop = '-resize', '320x200^', '-gravity', $gravity, '-extent', '320x200'
+    if ($_.BaseName -in $Clamp) { $crop = @('-resize', '320x200^', '-clamp') + $crop[2..5] }
     # Las interfaces claras se invierten: el fondo queda oscuro y la tinta es el contenido.
     $mean = [double](magick $_.FullName -alpha off -colorspace gray -format '%[fx:mean]' info:)
     # Las oscuras se aclaran con gamma para que el tramado no se coma el detalle tenue.
