@@ -1,6 +1,30 @@
-import { algoQuePedir, signpoint, cppNN, booklibre, pong, spaceStationVid } from "@assets/index"
+import { algoQuePedir, signpoint, booklibre, spaceStationVid, ethereon, haze, gymtrack } from "@assets/index"
 
 export const projects = [
+  {
+    imgURL: ethereon,
+    name: "Ethereon",
+    description: "SSH manager with an encrypted vault that gives Claude Code access without credentials",
+    sourceLink: "https://github.com/MartinSchubert04/Ethereon",
+    webLink: "",
+    techStack: ["Rust", "Tauri", "Svelte", "TypeScript", "MCP"],
+  },
+  {
+    imgURL: haze,
+    name: "Haze",
+    description: "Lightweight music player for Windows and Android",
+    sourceLink: "https://github.com/MartinSchubert04/Haze",
+    webLink: "",
+    techStack: ["Rust", "Tauri", "Svelte", "TypeScript", "Kotlin"],
+  },
+  {
+    imgURL: gymtrack,
+    name: "GymTrack",
+    description: "Offline workout log with progress charts and records",
+    sourceLink: "https://github.com/MartinSchubert04/GymTrack",
+    webLink: "",
+    techStack: ["Svelte", "TypeScript", "Tauri", "PWA"],
+  },
   {
     imgURL: algoQuePedir,
     name: "Algo que pedir",
@@ -32,21 +56,5 @@ export const projects = [
     sourceLink: "https://github.com/MartinSchubert04/Signpoint",
     webLink: "",
     techStack: ["React", "TypeScript", "Python"],
-  },
-  {
-    imgURL: cppNN,
-    name: "Neural Network",
-    description: "Multiclass NN with interactive UI",
-    sourceLink: "https://github.com/MartinSchubert04/NN",
-    webLink: "",
-    techStack: ["C++"],
-  },
-  {
-    imgURL: pong,
-    name: "Mobile Pong",
-    description: "Mobile game made in C++",
-    sourceLink: "https://github.com/MartinSchubert04/Pong",
-    webLink: "",
-    techStack: ["C++", "Android Studio"],
   },
 ]

@@ -36,10 +36,11 @@ import kube from "./icons/kubernetes.svg"
 import ocp from "./icons/openshift.svg"
 import booklibre from "./images/booklibre.png"
 import postgres from "./icons/postgresql.svg"
-import pong from "./images/pong.jpg"
-import cppNN from "./images/nn.gif"
 import spaceStationVid from "./images/space-station-vid.gif"
 import spaceStation from "./images/space-station.png"
+import ethereon from "./images/ethereon.webp"
+import haze from "./images/haze.webp"
+import gymtrack from "./images/gymtrack.webp"
 
 export {
   moon,
@@ -80,8 +81,9 @@ export {
   ocp,
   booklibre,
   postgres,
-  pong,
-  cppNN,
   spaceStationVid,
   spaceStation,
+  ethereon,
+  haze,
+  gymtrack,
 }
