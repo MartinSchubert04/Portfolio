@@ -1,36 +1,95 @@
-name: Deploy build
+name: Deploy
+
+# main es la versión publicada en martinschubert04.github.io/Portfolio. Cada versión vive en
+# una rama site/<nombre>, y main es una copia de la que esté publicada.
+# - Push a main: la publica y adelanta la rama site/* de la que salió, para que queden iguales.
+# - Actions > Deploy > Run workflow: pone en main la versión elegida y la publica.
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Version to publish on main
+        type: choice
+        options: [athanor, v1]
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  sync:
     runs-on: ubuntu-latest
-
+    outputs:
+      sha: ${{ steps.result.outputs.sha }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      # Antes de pisar main, se asegura de que todo lo que tiene esté en alguna rama site/*
+      - name: Switch main to the chosen version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          saved=false
+          for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/site/); do
+            if git merge-base --is-ancestor HEAD "$b"; then saved=true; fi
+          done
+          if [ "$saved" != true ]; then
+            echo "::error::main has commits that are in no site/* branch; push them to one first"
+            exit 1
+          fi
+          git push --force origin "origin/site/${{ inputs.site }}:refs/heads/main"
+          git checkout -q "origin/site/${{ inputs.site }}"
+
+      # Adelanta la rama site/* de la que sale main (la que es ancestro de main)
+      - name: Sync main into its site branch
+        if: github.event_name == 'push'
+        run: |
+          for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/site/); do
+            if git merge-base --is-ancestor "$b" HEAD; then
+              git push origin "HEAD:refs/heads/${b#origin/}"
+            fi
+          done
+
+      - id: result
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 20
+          ref: ${{ needs.sync.outputs.sha }}
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build project
-        run: npm run build
-
-      - name: Deploy to build branch
-        uses: JamesIves/github-pages-deploy-action@v4
+      - uses: actions/setup-node@v4
         with:
-          branch: build
-          folder: dist
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test --if-present
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
