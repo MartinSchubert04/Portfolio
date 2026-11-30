@@ -44,37 +44,63 @@ Get-ChildItem (Join-Path $Art 'plates') -File | Where-Object Extension -in '.jpg
 Convert-Plate (Join-Path $Art 'plates\michelangelo-adam-hands.jpg') (Join-Path $plates 'michelangelo-adam-hands-wide.png') '512x192'
 
 # Secuencia de la seccion de skills: un vuelo de camara alrededor de las manos que termina en el grabado.
-# Los cuadros del vuelo salen de art\hands-flight (scripts\capture-hands-flight.mjs); se pasan a
-# negativo dentro de la silueta, como la placa, y se traman. Los ultimos cuadros disuelven el vuelo en
-# la placa, pixel a pixel, desde las yemas hacia afuera. Todo se apila en una tira vertical de
-# 512 x (192 x cuadros), en pixeles logicos: el sitio la muestra al doble. El ultimo cuadro es la placa.
-function Convert-HandsStrip([string]$flight, [string]$plate, [string]$dst, [int]$dissolve = 12) {
+# Tres tramos, apilados en una tira vertical de 512 x (192 x cuadros), en pixeles logicos (el sitio la
+# muestra al doble):
+#   1. El vuelo. Los cuadros salen de art/hands-flight (scripts/capture-hands-flight.mjs); se pasan a
+#      negativo dentro de la silueta, como la placa, y se traman. Termina de frente y acercado $zoom veces.
+#   2. El pase. El vuelo se disuelve en el grabado con ese mismo acercamiento, pixel a pixel desde las
+#      yemas hacia afuera. Acercado, los cortes de los antebrazos del modelo quedan fuera de cuadro.
+#   3. El alejamiento. Ya es solo el grabado, que vuelve a su encuadre. Cada cuadro se trama de nuevo
+#      desde el original, asi el tramado queda nitido en todos. El ultimo es la placa exacta.
+function Convert-HandsStrip([string]$flight, [string]$src, [string]$plate, [string]$dst, [double]$zoom = 1.3, [int]$dissolve = 10, [int]$pullback = 12) {
     $tmp = Join-Path $env:TEMP 'athanor-hands'
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $tmp | Out-Null
+    $n = { param($v) ([double]$v).ToString('0.###', [cultureinfo]::InvariantCulture) }
+    $bits = '-dither', 'FloydSteinberg', '-remap', $palette, '-colorspace', 'gray'
 
     $cells = @(Get-ChildItem $flight -Filter '*.jpg' | Sort-Object Name | ForEach-Object {
         $cell = Join-Path $tmp "flight-$($_.BaseName).png"
         magick $_.FullName -alpha off -colorspace gray -resize 512x192 `
             '(' +clone -threshold '4%' -blur 0x0.6 ')' '(' -clone 0 -level '4%,58%' -negate -level '20%,92%' ')' `
-            -delete 0 -compose multiply -composite -dither FloydSteinberg -remap $palette -colorspace gray $cell
+            -delete 0 -compose multiply -composite @bits $cell
         $cell
     })
     $last = $cells[-1]
 
-    # La placa en pixeles logicos, y el orden en que cada pixel pasa del vuelo a la placa
-    $still = Join-Path $tmp 'plate.png'; $order = Join-Path $tmp 'order.png'
-    magick $plate -alpha extract -filter point -resize '50%' $still
+    # El tono del grabado al doble de tamaño, con la receta de Convert-Plate; de aca sale cada acercamiento
+    $tone = Join-Path $tmp 'tone.png'
+    magick $src -alpha off -shave '2%x2%' -colorspace gray -resize '1024x384^' -gravity center -extent 1024x384 `
+        -auto-level -negate -level '25%,85%' $tone
+    function Zoomed([double]$z, [string]$cell) {
+        magick $tone -resize "$(& $n (50 * $z))%" -gravity center -extent 512x192 @bits $cell
+    }
+
+    # El pase: el orden en que cada pixel pasa del vuelo al grabado
+    $near = Join-Path $tmp 'near.png'; $order = Join-Path $tmp 'order.png'
+    Zoomed $zoom $near
     magick -size 512x192 -seed 7 xc: +noise Random -colorspace gray -fx '(u+abs(i/w-0.5)*2)/2' $order
     foreach ($k in 1..$dissolve) {
         $cell = Join-Path $tmp ('dissolve-{0:d2}.png' -f $k)
-        $share = (100.0 * $k / $dissolve).ToString('0.##', [cultureinfo]::InvariantCulture)
-        magick $last $still '(' $order -threshold "$share%" -negate ')' -composite $cell
+        magick $last $near '(' $order -threshold "$(& $n (100.0 * $k / $dissolve))%" -negate ')' -composite $cell
         $cells += $cell
     }
+
+    # El alejamiento, suavizado en los dos extremos
+    foreach ($k in 1..($pullback - 1)) {
+        $t = $k / $pullback; $eased = $t * $t * (3 - 2 * $t)
+        $cell = Join-Path $tmp ('pullback-{0:d2}.png' -f $k)
+        Zoomed ($zoom + (1 - $zoom) * $eased) $cell
+        $cells += $cell
+    }
+    $still = Join-Path $tmp 'plate.png'
+    magick $plate -alpha extract -filter point -resize '50%' $still
+    $cells += $still
+
     magick @cells -append +level-colors "$Dark,$Light" -transparent $Dark -strip $dst
 }
-Convert-HandsStrip (Join-Path $Art 'hands-flight') (Join-Path $plates 'michelangelo-adam-hands-wide.png') (Join-Path $plates 'michelangelo-adam-hands-strip.png')
+Convert-HandsStrip (Join-Path $Art 'hands-flight') (Join-Path $Art 'plates/michelangelo-adam-hands.jpg') `
+    (Join-Path $plates 'michelangelo-adam-hands-wide.png') (Join-Path $plates 'michelangelo-adam-hands-strip.png')
 
 # Capturas de proyectos: 320x200 logicos, 640x400 finales. Una version tramada y la original en color
 # con el mismo recorte, para que al "revelar" la placa coincidan pixel a pixel.

@@ -14,18 +14,30 @@ import { fileURLToPath } from "node:url"
 const MODEL = "b2b79dff2ff74dbaa47ac80bab4f0173"
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe"
 const out = join(dirname(fileURLToPath(import.meta.url)), "../art/hands-flight")
-const FRAMES = 48
-const VIEW = [1280, 704] // el visor; de cada captura se recorta el centro, de 1024x384
+const FRAMES = 72
+const VIEW = [1120, 1120] // el visor, cuadrado: el recorte de 1024x384 tiene que entrar con cualquier rolido
+// El encuadre se calibro con el visor a 704 de alto y su campo de vision de 44 grados. Con el visor
+// mas alto se abre el campo para que cada pixel siga cubriendo lo mismo.
+const FOV = (2 * Math.atan((Math.tan((22 * Math.PI) / 180) * VIEW[1]) / 704) * 180) / Math.PI
 const TARGET = [0.0004, 0.0034, 0.0274] // el hueco entre las yemas, en unidades del modelo
 
+// El modelo corta los antebrazos antes que el grabado; con este acercamiento los cortes quedan fuera
+// de cuadro. make-plates.ps1 usa el mismo valor para acercar la placa en el pase (ver $zoom).
+const ZOOM = 1.3
+
 // El recorrido, del primero al ultimo: giro y elevacion en grados alrededor del punto que mira (0 es
-// de frente), distancia, corrimiento de ese punto hacia la derecha y hacia arriba, y rolido en grados.
-// El ultimo es el encuadre de michelangelo-adam-hands-wide.png: ahi el modelo cae sobre el grabado.
+// de frente), distancia, corrimiento de ese punto hacia la derecha y hacia arriba, y rolido en grados
+// (horario). Mira siempre a la union de las yemas, en dos tiempos. Primero gira alrededor de los
+// dedos: arranca casi cenital, sobre el dorso de las manos, y baja por delante hasta verlas un poco
+// desde abajo, siempre con las manos en vertical y la de Dios arriba (rolido de -90). Despues rota
+// hasta dejarlas horizontales y de frente. A 0.146 y de frente el modelo cae sobre
+// michelangelo-adam-hands-wide.png; el ultimo cuadro es ese encuadre acercado ZOOM veces.
 const KEYS = [
-  [-38, 14, 0.105, -0.008, 0.004, 0],
-  [-14, -8, 0.095, -0.004, 0.004, 2],
-  [12, 10, 0.118, -0.004, 0.005, 4],
-  [0, 0, 0.146, -0.0053, 0.0058, 5],
+  [0, 80, 0.2, -0.0053, 0.0058, -90],
+  [0, 45, 0.18, -0.0053, 0.0058, -90],
+  [0, 10, 0.16, -0.0053, 0.0058, -90],
+  [0, -14, 0.15, -0.0053, 0.0058, -90],
+  [0, 0, 0.146 / ZOOM, -0.0053, 0.0058, 5],
 ]
 
 /** Punto de la spline de Catmull-Rom que pasa por KEYS, con t de 0 a 1. */
@@ -56,6 +68,7 @@ const page = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;bac
     success(api) {
       api.start()
       api.addEventListener("viewerready", () => { window.state = "ready" })
+      window.fov = (angle) => new Promise((resolve, reject) => api.setFov(angle, (error) => (error ? reject(error) : resolve())))
       window.look = (eye, target) => new Promise((resolve, reject) => api.setCameraLookAt(eye, target, 0, (error) => (error ? reject(error) : resolve())))
     },
     error() { window.state = "error" },
@@ -97,11 +110,16 @@ const evaluate = async (expression) => (await send("Runtime.evaluate", { express
 for (let second = 0; second < 90 && (await evaluate("window.state")) === "loading"; second++) await wait(1000)
 if ((await evaluate("window.state")) !== "ready") throw new Error("El visor de Sketchfab no cargo")
 await wait(4000)
+await evaluate(`window.fov(${FOV})`)
+// Un clic sobre el visor saca el cartel de "click & hold to rotate"
+for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: VIEW[0] / 2, y: VIEW[1] / 2, button: "left", clickCount: 1 })
+await wait(1500)
 
 mkdirSync(out, { recursive: true })
 for (let frame = 0; frame < FRAMES; frame++) {
   const t = frame / (FRAMES - 1)
-  const [yaw, pitch, distance, right, up, roll] = spline(t * t * (3 - 2 * t))
+  const [yaw, pitch, distance, right, up, turn] = spline(t * t * (3 - 2 * t))
+  const roll = Math.max(turn, -90) // la spline se pasa un poco de -90 justo antes de empezar a rotar
   const [a, b] = [(yaw * Math.PI) / 180, (pitch * Math.PI) / 180]
   // En el modelo la camara de frente mira hacia -x, con z hacia arriba e y hacia la derecha
   const target = [TARGET[0], TARGET[1] + right, TARGET[2] + up]

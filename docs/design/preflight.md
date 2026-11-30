@@ -80,7 +80,7 @@ Reglas vigentes de [vercel-labs/web-interface-guidelines](https://github.com/ver
 - Fase 13 (manos con scroll): se revisó a mano contra taste §5.D y §6 (sin listener de scroll ni
   JavaScript, solo `transform`, por pasos, dentro de `prefers-reduced-motion: no-preference`). No se
   corrió el pre-flight completo ni `web-design-guidelines`. La figura fija ocupa unas dos pantallas
-  y media de scroll; es el único tramo del sitio que retiene el scroll. La tira pesa 215 kB.
+  y media de scroll; es el único tramo del sitio que retiene el scroll. La tira pesa 271 kB.
 - Con escala de pantalla fraccionaria (Windows al 125 o 150%) los píxeles del tramado y de la fuente
   no caen en píxeles físicos enteros; se ve bien pero no perfecto. Es un límite del medio.
 - Falta imagen Open Graph para cuando se comparta el link.

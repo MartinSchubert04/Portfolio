@@ -121,12 +121,17 @@ Skills. Dark clay, 40px tall, padding 8px 16px. Hover turns the text amber. Each
 - On load and on change the plate prints in from the top: a cover slides down in `steps(20)`, 900ms.
 - Caption below, outside the image: `Artist, Title (year)` in dim. No labels over the artwork.
 - The Skills plate (`.plate-hands`) is the one plate that moves with the scroll. It is a strip of
-  60 frames: 48 of a camera flying around the two hands, captured from a 3D study by Fatma Saeed
-  (used with her permission, credited in the caption) and dithered one by one as a negative, like
-  the plate; then 12 in which the flight dissolves into the plate itself, one pixel at a time, from
-  the fingertips outward. The last frame is the plate. While it plays the figure is pinned mid-screen
-  and the scroll steps through the strip (`steps(59)`, `transform` only). The frames are stored at
-  512x192 and shown at exactly 2x, the same pixel size as every other plate.
+  86 frames in three acts. 64 of a camera flying around the two hands, captured from a 3D study by
+  Fatma Saeed (used with her permission, credited in the caption) and dithered one by one as a
+  negative, like the plate; it starts almost overhead, over the backs of the hands and in line with the arms, so they
+  stand upright with God's above; it pivots on the point where the fingertips meet and comes down
+  to the front, which lays them level, and ends head on, 1.3x closer than the plate, which keeps the cut
+  ends of the model's forearms off the frame. 10 in which the flight dissolves into the plate at that
+  same zoom, one pixel at a time, from the fingertips outward. 12 in which the plate alone pulls back
+  to its own framing, each one dithered again from the original so it stays pixel-exact. The last
+  frame is the plate. While it plays the figure is pinned mid-screen and the scroll steps through
+  the strip (`steps(85)`, `transform` only). The frames are stored at 512x192 and shown at exactly
+  2x, the same pixel size as every other plate.
 
 ### Prompt (`.prompt-input`)
 Two concentric 2px amber frames on ink, 44px tall, amber caret. Label above (`@ visitor, speak the
